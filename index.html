@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nossa Cartinha Virtual ✨</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        script: ['"Dancing Script"', 'cursive'],
+                    },
+                    colors: {
+                        navy: {
+                            950: '#030816',
+                            900: '#07122b',
+                            800: '#0d1f47',
+                        },
+                        neon: {
+                            blue: '#00d2ff',
+                            glow: '#38bdf8',
+                            deep: '#0284c7',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Estilos Base e Efeitos Neon Azul */
+        body {
+            background: radial-gradient(circle at 50% 20%, #0d224f 0%, #040b1c 60%, #02050d 100%);
+            color: #f0f9ff;
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        /* Canvas de partículas no fundo */
+        #particles-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* Brilho Neon */
+        .neon-border {
+            box-shadow: 0 0 15px rgba(0, 210, 255, 0.35), inset 0 0 15px rgba(0, 210, 255, 0.15);
+            border: 1px solid rgba(56, 189, 248, 0.5);
+        }
+
+        .neon-text {
+            text-shadow: 0 0 10px rgba(0, 210, 255, 0.7), 0 0 20px rgba(0, 210, 255, 0.4);
+        }
+
+        .neon-btn {
+            background: linear-gradient(135deg, #0284c7 0%, #00d2ff 100%);
+            box-shadow: 0 0 18px rgba(0, 210, 255, 0.55);
+            transition: all 0.3s ease;
+        }
+        .neon-btn:hover {
+            box-shadow: 0 0 28px rgba(0, 210, 255, 0.9);
+            transform: translateY(-2px);
+        }
+
+        /* Efeito de Transição / Virar Página (Page Flip 3D) */
+        .book-viewport {
+            perspective: 2200px;
+            position: relative;
+            width: 100%;
+            max-width: 780px;
+            margin: 0 auto;
+        }
+
+        .page-card {
+            background: linear-gradient(145deg, rgba(10, 25, 58, 0.92), rgba(4, 12, 32, 0.96));
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(56, 189, 248, 0.45);
+            box-shadow:
+                0 20px 50px rgba(0, 0, 0, 0.75),
+                0 0 25px rgba(0, 210, 255, 0.25),
+                inset 0 0 30px rgba(0, 210, 255, 0.08);
+            border-radius: 1.25rem;
+            min-height: 540px;
+            transform-style: preserve-3d;
+            transition: transform 0.65s cubic-bezier(0.4, 0.2, 0.2, 1), opacity 0.45s ease;
+            transform-origin: left center;
+            position: relative;
+        }
+
+        /* Linha de lombada do livro */
+        .page-card::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 18px;
+            background: linear-gradient(to right, rgba(0, 210, 255, 0.22), transparent);
+            border-top-left-radius: 1.25rem;
+            border-bottom-left-radius: 1.25rem;
+            pointer-events: none;
+        }
+
+        .page-exit-next {
+            transform: rotateY(-55deg) translateX(-20px) scale(0.95);
+            opacity: 0;
+        }
+        .page-exit-prev {
+            transform: rotateY(55deg) translateX(20px) scale(0.95);
+            opacity: 0;
+        }
+        .page-enter {
+            transform: rotateY(0deg) translateX(0) scale(1);
+            opacity: 1;
+        }
+
+        /* Envelope / Portal de Abertura */
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 25px rgba(0, 210, 255, 0.5), 0 0 60px rgba(2, 132, 199, 0.35); transform: scale(1); }
+            50% { box-shadow: 0 0 45px rgba(0, 210, 255, 0.9), 0 0 90px rgba(56, 189, 248, 0.55); transform: scale(1.03); }
+        }
+        .portal-envelope {
+            animation: pulseGlow 2.8s infinite ease-in-out;
+        }
+
+        /* Campos Editáveis Estilizados */
+        .editable-field {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px dashed rgba(56, 189, 248, 0.45);
+            border-radius: 0.5rem;
+            transition: all 0.2s;
+        }
+        .editable-field:focus {
+            outline: none;
+            background: rgba(0, 210, 255, 0.1);
+            border-color: #00d2ff;
+            box-shadow: 0 0 12px rgba(0, 210, 255, 0.3);
+        }
+
+        /* Modo Presente (oculta controles de edição) */
+        body.present-mode .edit-only {
+            display: none !important;
+        }
+        body.present-mode .editable-field {
+            background: transparent;
+            border-color: transparent;
+            pointer-events: none;
+            resize: none;
+        }
+        body.present-mode .photo-upload-overlay {
+            display: none !important;
+        }
+
+        /* Scrollbar personalizada */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #040b1c;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #0284c7;
+            border-radius: 9999px;
+        }
+
+        /* Barra de progresso do áudio */
+        input[type="range"] {
+            accent-color: #00d2ff;
+        }
+    </style>
+</head>
+<body class="font-sans antialiased selection:bg-sky-500/30 selection:text-sky-200 pb-28">
+
+    <!-- Fundo de Partículas / Estrelas Azuis -->
+    <canvas id="particles-canvas"></canvas>
+
+    <!-- ==========================================
+         TELA DE ABERTURA (PORTAL / ENVELOPE AZUL)
+         ========================================== -->
+    <div id="opening-screen" class="fixed inset-0 z-50 flex flex-col items-center justify-center p-6 text-center transition-all duration-1000"
+         style="background: radial-gradient(circle at center, #0c2352 0%, #030917 75%, #01040a 100%);">
+        
+        <div class="portal-envelope w-36 h-24 sm:w-44 sm:h-28 rounded-2xl bg-gradient-to-br from-sky-900/90 to-navy-950 border border-sky-400/70 flex items-center justify-center mb-8 relative cursor-pointer"
+             onclick="openBook()">
+            <i class="fa-solid fa-envelope-open-text text-5xl sm:text-6xl text-sky-300 neon-text"></i>
+            <span class="absolute -top-2 -right-2 w-6 h-6 rounded-full bg-sky-400 flex items-center justify-center text-navy-950 text-xs shadow-lg shadow-sky-400/60">
+                <i class="fa-solid fa-heart"></i>
+            </span>
+        </div>
+
+        <h1 class="font-script text-4xl sm:text-6xl text-white neon-text mb-3">
+            Uma Cartinha Especial
+        </h1>
+        <p class="text-sky-200/90 text-sm sm:text-base max-w-md mb-8 leading-relaxed">
+            Para <span id="opening-to-name" class="font-semibold text-white">Meu Amor</span>,
+            feito com muito carinho por <span id="opening-from-name" class="font-semibold text-white">Seu Amor</span>.
+            <br><span class="text-sky-300/80 text-xs mt-2 block">✨ Clique abaixo para abrir o livro e ativar a nossa música ✨</span>
+        </p>
+
+        <button onclick="openBook()" class="neon-btn px-8 py-4 rounded-full text-navy-950 font-bold text-base sm:text-lg flex items-center gap-3 cursor-pointer">
+            <i class="fa-solid fa-book-open"></i>
+            Abrir Cartinha & Ouvir Música
+        </button>
+
+        <p class="text-xs text-sky-400/60 mt-6">
+            <i class="fa-solid fa-volume-high mr-1"></i> Recomendado ativar o som para a melhor experiência
+        </p>
+    </div>
+
+    <!-- ==========================================
+         CABEÇALHO E CONTROLES SUPERIORES
+         ========================================== -->
+    <header class="relative z-20 max-w-4xl mx-auto px-4 pt-5 pb-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+            <div class="w-9 h-9 rounded-xl bg-sky-500/20 border border-sky-400/50 flex items-center justify-center text-sky-300 neon-border">
+                <i class="fa-solid fa-heart"></i>
+            </div>
+            <div>
+                <h2 class="font-script text-2xl text-white leading-none neon-text">Nossa História</h2>
+                <span class="text-[11px] text-sky-300/75 tracking-wider uppercase">Cartinha Digital • 7 Páginas</span>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <!-- Alternar Modo Edição / Modo Presente -->
+            <button id="toggle-mode-btn" onclick="togglePresentMode()"
+                class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium border border-sky-400/40 bg-sky-950/70 hover:bg-sky-900/80 text-sky-200 flex items-center gap-2 transition cursor-pointer">
+                <i class="fa-solid fa-eye"></i>
+                <span id="toggle-mode-text">Modo Presente</span>
+            </button>
+
+            <!-- Botão Abrir Painel Editar / Personalizar -->
+            <button onclick="openSettingsModal()"
+                class="edit-only px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold neon-btn text-navy-950 flex items-center gap-2 cursor-pointer">
+                <i class="fa-solid fa-sliders"></i>
+                <span>Editar / Personalizar</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- ==========================================
+         LIVRO DIGITAL (7 PÁGINAS COM PAGE-FLIP)
+         ========================================== -->
+    <main class="relative z-10 px-3 sm:px-6 pt-2 pb-6">
+        <div class="book-viewport">
+            <div id="book-page" class="page-card page-enter p-6 sm:p-10 flex flex-col justify-between">
+                <!-- O conteúdo da página atual será renderizado aqui via JS -->
+            </div>
+        </div>
+
+        <!-- Barra de Navegação das Páginas -->
+        <div class="max-w-3xl mx-auto mt-6 flex items-center justify-between gap-4 px-2">
+            <button id="prev-btn" onclick="changePage(-1)"
+                class="px-5 py-3 rounded-xl bg-navy-800/80 border border-sky-400/40 text-sky-200 hover:bg-sky-900/70 hover:border-sky-300 disabled:opacity-35 disabled:cursor-not-allowed transition flex items-center gap-2 text-sm font-medium cursor-pointer">
+                <i class="fa-solid fa-chevron-left"></i>
+                <span class="hidden sm:inline">Anterior</span>
+            </button>
+
+            <div class="flex flex-col items-center">
+                <div class="px-4 py-1.5 rounded-full bg-sky-950/90 border border-sky-400/40 text-sky-200 text-sm font-semibold neon-border">
+                    Página <span id="page-indicator">1</span> / 7
+                </div>
+                <!-- Bolinhas indicadoras -->
+                <div id="page-dots" class="flex items-center gap-1.5 mt-2"></div>
+            </div>
+
+            <button id="next-btn" onclick="changePage(1)"
+                class="px-5 py-3 rounded-xl neon-btn text-navy-950 disabled:opacity-35 disabled:cursor-not-allowed transition flex items-center gap-2 text-sm font-bold cursor-pointer">
+                <span class="hidden sm:inline">Próxima</span>
+                <i class="fa-solid fa-chevron-right"></i>
+            </button>
+        </div>
+    </main>
+
+    <!-- ==========================================
+         PLAYER DE MÚSICA FIXO NO RODAPÉ
+         ========================================== -->
+    <footer class="fixed bottom-0 left-0 right-0 z-30 bg-navy-950/90 backdrop-blur-xl border-t border-sky-400/35 px-4 py-3 shadow-[0_-10px_30px_rgba(0,0,0,0.6)]">
+        <div class="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            <!-- Info da música -->
+            <div class="flex items-center gap-3 min-w-[160px] max-w-[240px] flex-1">
+                <button id="play-pause-btn" onclick="toggleAudio()"
+                    class="w-10 h-10 rounded-full neon-btn text-navy-950 flex items-center justify-center shrink-0 cursor-pointer">
+                    <i id="play-pause-icon" class="fa-solid fa-play ml-0.5"></i>
+                </button>
+                <div class="truncate">
+                    <p id="audio-track-name" class="text-xs sm:text-sm font-semibold text-white truncate">Nossa Música Especial</p>
+                    <p id="audio-status-label" class="text-[11px] text-sky-300/80">Toque para ouvir</p>
+                </div>
+            </div>
+
+            <!-- Barra de progresso -->
+            <div class="flex items-center gap-2 flex-[2] min-w-[160px]">
+                <span id="audio-current-time" class="text-[11px] text-sky-300/80 w-9 text-right">0:00</span>
+                <input id="audio-progress" type="range" min="0" max="100" value="0" oninput="seekAudio(this.value)"
+                    class="w-full h-1.5 bg-sky-950 rounded-lg cursor-pointer">
+                <span id="audio-duration" class="text-[11px] text-sky-300/80 w-9">0:00</span>
+            </div>
+
+            <!-- Volume & Upload rápido -->
+            <div class="flex items-center gap-2.5">
+                <i class="fa-solid fa-volume-high text-sky-300 text-xs hidden sm:inline"></i>
+                <input id="audio-volume" type="range" min="0" max="1" step="0.05" value="0.7" oninput="changeVolume(this.value)"
+                    class="w-16 sm:w-20 h-1.5 bg-sky-950 rounded-lg cursor-pointer hidden sm:inline">
+                <button onclick="openSettingsModal('musica')" title="Carregar música dos seus arquivos"
+                    class="edit-only px-2.5 py-1.5 rounded-lg bg-sky-900/70 border border-sky-400/40 text-sky-200 hover:bg-sky-800 text-xs flex items-center gap-1.5 cursor-pointer">
+                    <i class="fa-solid fa-music"></i>
+                    <span class="hidden md:inline">Trocar Música</span>
+                </button>
+            </div>
+        </div>
+        <audio id="bg-audio" loop></audio>
+    </footer>
+
+    <!-- ==========================================
+         MODAL DE CONFIGURAÇÕES / PERSONALIZAÇÃO
+         ========================================== -->
+    <div id="settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-3 sm:p-6">
+        <div class="bg-navy-900 border border-sky-400/50 rounded-2xl w-full max-w-2xl max-h-[90vh] flex flex-col shadow-[0_0_40px_rgba(0,210,255,0.3)] overflow-hidden">
+            <!-- Header do Modal -->
+            <div class="px-5 py-4 border-b border-sky-400/30 flex items-center justify-between bg-navy-950/80">
+                <div class="flex items-center gap-2.5">
+                    <i class="fa-solid fa-wand-magic-sparkles text-sky-400"></i>
+                    <h3 class="text-lg font-bold text-white">Editar / Personalizar Cartinha</h3>
+                </div>
+                <button onclick="closeSettingsModal()" class="w-8 h-8 rounded-lg hover:bg-sky-800/60 text-sky-300 flex items-center justify-center cursor-pointer">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+
+            <!-- Abas -->
+            <div class="flex border-b border-sky-400/20 bg-navy-950/40 px-3 pt-2 gap-1 overflow-x-auto">
+                <button onclick="switchTab('geral')" data-tab="geral" class="tab-btn px-4 py-2 text-xs sm:text-sm font-semibold rounded-t-lg text-sky-200 border-b-2 border-sky-400 bg-sky-900/40 cursor-pointer whitespace-nowrap">
+                    <i class="fa-solid fa-pen mr-1"></i> Geral & Nomes
+                </button>
+                <button onclick="switchTab('fotos')" data-tab="fotos" class="tab-btn px-4 py-2 text-xs sm:text-sm font-medium rounded-t-lg text-sky-400/70 hover:text-sky-200 cursor-pointer whitespace-nowrap">
+                    <i class="fa-solid fa-images mr-1"></i> 5 Fotos
+                </button>
+                <button onclick="switchTab('musica')" data-tab="musica" class="tab-btn px-4 py-2 text-xs sm:text-sm font-medium rounded-t-lg text-sky-400/70 hover:text-sky-200 cursor-pointer whitespace-nowrap">
+                    <i class="fa-solid fa-music mr-1"></i> Música
+                </button>
+                <button onclick="switchTab('datas')" data-tab="datas" class="tab-btn px-4 py-2 text-xs sm:text-sm font-medium rounded-t-lg text-sky-400/70 hover:text-sky-200 cursor-pointer whitespace-nowrap">
+                    <i class="fa-solid fa-calendar-heart mr-1"></i> Datas
+                </button>
+            </div>
+
+            <!-- Conteúdo das Abas -->
+            <div class="p-5 overflow-y-auto flex-1 space-y-5 text-sm">
+                <!-- Aba Geral -->
+                <div id="tab-geral" class="tab-content space-y-4">
+                    <div>
+                        <label class="block text-sky-300 text-xs mb-1">Título da Capa</label>
+                        <input id="cfg-title" type="text" class="w-full p-2.5 rounded-lg bg-navy-950 border border-sky-400/40 text-white focus:border-sky-300 focus:outline-none">
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sky-300 text-xs mb-1">De (Quem fez):</label>
+                            <input id="cfg-from" type="text" class="w-full p-2.5 rounded-lg bg-navy-950 border border-sky-400/40 text-white focus:border-sky-300 focus:outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-sky-300 text-xs mb-1">Para (Quem vai receber):</label>
+                            <input id="cfg-to" type="text" class="w-full p-2.5 rounded-lg bg-navy-950 border border-sky-400/40 text-white focus:border-sky-300 focus:outline-none">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sky-300 text-xs mb-1">Data em que vocês começaram (para o contador em tempo real):</label>
+                        <input id="cfg-start-date" type="datetime-local" class="w-full p-2.5 rounded-lg bg-navy-950 border border-sky-400/40 text-white focus:border-sky-300 focus:outline-none">
+                    </div>
+                </div>
+
+                <!-- Aba Fotos -->
+                <div id="tab-fotos" class="tab-content hidden space-y-4">
+                    <p class="text-xs text-sky-200/80">
+                        Carregue até 5 fotos diretamente do seu celular ou computador. A <strong>Foto 1</strong> fica na Capa e as fotos <strong>2, 3, 4 e 5</strong> ficam nas páginas do álbum.
+                    </p>
+                    <div id="cfg-photos-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
+                </div>
+
+                <!-- Aba Música -->
+                <div id="tab-musica" class="tab-content hidden space-y-4">
+                    <div class="p-4 rounded-xl bg-navy-950/70 border border-sky-400/30 text-center space-y-3">
+                        <i class="fa-solid fa-compact-disc text-4xl text-sky-400 animate-spin" style="animation-duration: 6s;"></i>
+                        <h4 class="font-semibold text-white">Exportar / Carregar Música dos seus Arquivos</h4>
+                        <p class="text-xs text-sky-300/80">Selecione um arquivo de áudio (.mp3, .wav, .m4a, etc.) do seu dispositivo para tocar de fundo na cartinha.</p>
+                        <label class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl neon-btn text-navy-950 font-bold text-xs cursor-pointer">
+                            <i class="fa-solid fa-upload"></i>
+                            Escolher Arquivo de Música
+                            <input type="file" accept="audio/*" class="hidden" onchange="handleAudioUpload(event)">
+                        </label>
+                        <p id="cfg-audio-name" class="text-xs text-sky-200 font-medium"></p>
+                    </div>
+                </div>
+
+                <!-- Aba Datas -->
+                <div id="tab-datas" class="tab-content hidden space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h4 class="font-semibold text-white">Nossas Datas Especiais</h4>
+                        <button onclick="addSpecialDate()" class="px-3 py-1.5 rounded-lg bg-sky-500/20 border border-sky-400/50 text-sky-200 hover:bg-sky-500/30 text-xs font-semibold cursor-pointer">
+                            <i class="fa-solid fa-plus mr-1"></i> Adicionar Data
+                        </button>
+                    </div>
+                    <div id="cfg-dates-list" class="space-y-2.5"></div>
+                </div>
+            </div>
+
+            <!-- Footer do Modal -->
+            <div class="px-5 py-3.5 border-t border-sky-400/25 bg-navy-950/80 flex items-center justify-between gap-3">
+                <span class="text-[11px] text-sky-400/75"><i class="fa-solid fa-check-circle mr-1"></i> Salvo automaticamente no navegador</span>
+                <button onclick="saveSettingsFromModal()" class="px-6 py-2 rounded-xl neon-btn text-navy-950 font-bold text-sm cursor-pointer">
+                    Salvar & Fechar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==========================================
+         NOTIFICAÇÃO TOAST (Substitui alert())
+         ========================================== -->
+    <div id="toast" class="fixed top-5 right-5 z-[60] hidden px-4 py-3 rounded-xl bg-sky-950/95 border border-sky-400/60 text-sky-100 text-xs sm:text-sm font-medium shadow-[0_0_20px_rgba(0,210,255,0.4)] flex items-center gap-2">
+        <i class="fa-solid fa-sparkles text-sky-400"></i>
+        <span id="toast-msg">Salvo!</span>
+    </div>
+
+    <!-- ==========================================
+         JAVASCRIPT PRINCIPAL
+         ========================================== -->
+    <script>
+        // --- Estado Inicial Padrão ---
+        const DEFAULT_DATA = {
+            title: "Para o Amor da Minha Vida",
+            from: "Seu Amor",
+            to: "Minha Princesa",
+            startDate: "2024-06-12T20:00",
+            specialDates: [
+                { date: "12/06/2024", desc: "O dia em que tudo começou ✨" },
+                { date: "15/08/2024", desc: "Nosso primeiro encontro inesquecível 💙" },
+                { date: "25/12/2024", desc: "Nosso primeiro Natal juntos 🎄" }
+            ],
+            specialMoments: "Lembro de cada risada que demos juntos, das conversas que duram horas até a madrugada, dos abraços que me fazem sentir em casa e de todos os sonhos que ainda vamos realizar lado a lado.",
+            photos: [
+                "https://placehold.co/600x450/071b3d/38bdf8?text=Foto+1+(Capa)",
+                "https://placehold.co/600x450/071b3d/38bdf8?text=Foto+2+-+Nosso+Momento",
+                "https://placehold.co/600x450/071b3d/38bdf8?text=Foto+3+-+Seu+Sorriso",
+                "https://placehold.co/600x450/071b3d/38bdf8?text=Foto+4+-+Juntos+Sempre",
+                "https://placehold.co/600x450/071b3d/38bdf8?text=Foto+5+-+Meu+Lugar+Favorito"
+            ],
+            texts: [
+                { title: "Textinho 1 • O Seu Sorriso", content: "Desde que você entrou na minha vida, tudo ficou mais bonito e mais leve. O seu sorriso tem o poder de iluminar até os meus dias mais difíceis." },
+                { title: "Textinho 2 • Cada Detalhe Seu", content: "Eu amo o seu jeito de cuidar, de rir das minhas bobeiras e de transformar momentos simples em memórias que eu quero guardar para sempre." },
+                { title: "Textinho 3 • Nosso Futuro", content: "Quero viver muitos outros capítulos ao seu lado, colecionar viagens, fotos e histórias. Obrigado por ser a melhor parte dos meus dias." }
+            ],
+            extraText: "Espaço extra para você escrever mais uma declaração, uma promessa ou um recadinho do coração...",
+            finalMessage: "Não importa quanto tempo passe, você sempre será a minha escolha favorita. Te amo muito hoje, amanhã e sempre! 💙"
+        };
+
+        let appData = loadData();
+        let currentPage = 1;
+        const totalPages = 7;
+        let isPresentMode = false;
+        let counterInterval = null;
+        let audioTrackName = "Nossa Música Especial";
+
+        // Carregar dados do localStorage
+        function loadData() {
+            try {
+                const saved = localStorage.getItem('cartinha_azul_v1');
+                if (saved) {
+                    return { ...DEFAULT_DATA, ...JSON.parse(saved) };
+                }
+            } catch (e) {
+                console.warn("Erro ao carregar localStorage", e);
+            }
+            return JSON.parse(JSON.stringify(DEFAULT_DATA));
+        }
+
+        // Salvar dados no localStorage
+        function saveData() {
+            try {
+                localStorage.setItem('cartinha_azul_v1', JSON.stringify(appData));
+            } catch (e) {
+                console.warn("Limite de armazenamento atingido ao salvar imagens base64.");
+            }
+            updateOpeningNames();
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            toast.classList.remove('hidden');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => toast.classList.add('hidden'), 2800);
+        }
+
+        function updateOpeningNames() {
+            document.getElementById('opening-to-name').textContent = appData.to || "Meu Amor";
+            document.getElementById('opening-from-name').textContent = appData.from || "Seu Amor";
+        }
+
+        // --- Tela de Abertura ---
+        function openBook() {
+            const opening = document.getElementById('opening-screen');
+            opening.style.opacity = '0';
+            opening.style.transform = 'scale(1.05)';
+            setTimeout(() => {
+                opening.classList.add('hidden');
+            }, 900);
+
+            // Tenta iniciar a música automaticamente se houver arquivo carregado
+            const audio = document.getElementById('bg-audio');
+            if (audio.src) {
+                audio.play().then(() => {
+                    updatePlayButton(true);
+                }).catch(() => {
+                    document.getElementById('audio-status-label').textContent = "Clique em Play para ouvir";
+                });
+            }
+        }
+
+        // --- Modo Presente / Edição ---
+        function togglePresentMode() {
+            isPresentMode = !isPresentMode;
+            document.body.classList.toggle('present-mode', isPresentMode);
+            const btnText = document.getElementById('toggle-mode-text');
+            const btnIcon = document.querySelector('#toggle-mode-btn i');
+            if (isPresentMode) {
+                btnText.textContent = "Modo Edição";
+                btnIcon.className = "fa-solid fa-pen";
+                showToast("Modo Presente ativado! Botões de edição ocultados.");
+            } else {
+                btnText.textContent = "Modo Presente";
+                btnIcon.className = "fa-solid fa-eye";
+                showToast("Modo Edição ativado!");
+            }
+        }
+
+        // --- Upload de Foto ---
+        function triggerPhotoUpload(index) {
+            if (isPresentMode) return;
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = 'image/*';
+            input.onchange = (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    appData.photos[index] = ev.target.result;
+                    saveData();
+                    renderPage(currentPage);
+                    renderConfigPhotos();
+                    showToast(`Foto ${index + 1} atualizada!`);
+                };
+                reader.readAsDataURL(file);
+            };
+            input.click();
+        }
+
+        // --- Renderização das 7 Páginas ---
+        function getPhotoBlock(photoIndex, label) {
+            return `
+                <div class="relative group rounded-2xl overflow-hidden neon-border bg-navy-950 aspect-[4/3] w-full max-w-md mx-auto cursor-pointer"
+                     onclick="triggerPhotoUpload(${photoIndex})">
+                    <img src="${appData.photos[photoIndex]}" alt="${label}"
+                         onerror="this.src='https://placehold.co/600x450/071b3d/38bdf8?text=Foto+${photoIndex+1}'"
+                         class="w-full h-full object-cover transition duration-500 group-hover:scale-105">
+                    <div class="photo-upload-overlay absolute inset-0 bg-navy-950/60 opacity-0 group-hover:opacity-100 transition flex flex-col items-center justify-center text-sky-200 p-2 text-center">
+                        <i class="fa-solid fa-camera text-2xl mb-1 text-sky-300"></i>
+                        <span class="text-xs font-semibold">Clique para trocar a ${label}</span>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderPage(page) {
+            const container = document.getElementById('book-page');
+            let html = '';
+
+            if (page === 1) {
+                // PÁGINA 1: CAPA
+                html = `
+                    <div class="flex flex-col items-center text-center my-auto space-y-5">
+                        <span class="px-3 py-1 rounded-full bg-sky-500/15 border border-sky-400/40 text-sky-300 text-[11px] uppercase tracking-widest">
+                            Capítulo 1 • Capa
+                        </span>
+                        <input type="text" value="${escapeHtml(appData.title)}"
+                            oninput="appData.title = this.value; saveData();"
+                            class="editable-field font-script text-3xl sm:text-5xl text-white text-center neon-text w-full max-w-xl py-1 px-3">
+
+                        ${getPhotoBlock(0, 'Foto 1 (Capa)')}
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 w-full max-w-md pt-2">
+                            <div class="bg-navy-950/60 border border-sky-400/30 rounded-xl p-3">
+                                <label class="block text-[11px] text-sky-400 uppercase tracking-wider mb-1">De (Quem fez)</label>
+                                <input type="text" value="${escapeHtml(appData.from)}"
+                                    oninput="appData.from = this.value; saveData();"
+                                    class="editable-field w-full text-center text-white font-semibold text-sm sm:text-base py-1">
+                            </div>
+                            <div class="bg-navy-950/60 border border-sky-400/30 rounded-xl p-3">
+                                <label class="block text-[11px] text-sky-400 uppercase tracking-wider mb-1">Para (Quem vai receber)</label>
+                                <input type="text" value="${escapeHtml(appData.to)}"
+                                    oninput="appData.to = this.value; saveData();"
+                                    class="editable-field w-full text-center text-white font-semibold text-sm sm:text-base py-1">
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } else if (page === 2) {
+                // PÁGINA 2: NOSSA HISTÓRIA & DATAS + CONTADOR EM TEMPO REAL
+                html = `
+                    <div class="space-y-5">
+                        <div class="text-center">
+                            <span class="px-3 py-1 rounded-full bg-sky-500/15 border border-sky-400/40 text-sky-300 text-[11px] uppercase tracking-widest">
+                                Página 2 • Nossa História
+                            </span>
+                            <h2 class="font-script text-3xl sm:text-4xl text-white neon-text mt-2">Nosso Tempo & Datas</h2>
+                        </div>
+
+                        <!-- Data de Início + Contador -->
+                        <div class="bg-navy-950/70 border border-sky-400/40 rounded-2xl p-4 text-center neon-border">
+                            <p class="text-xs text-sky-300 mb-2">Juntos desde:</p>
+                            <input type="datetime-local" value="${appData.startDate}"
+                                oninput="appData.startDate = this.value; saveData(); updateCounter();"
+                                class="editable-field text-white text-xs sm:text-sm px-3 py-1.5 mb-3 text-center">
+                            <div id="time-counter" class="grid grid-cols-3 sm:grid-cols-6 gap-2 text-center mt-1">
+                                <!-- Preenchido pelo JS -->
+                            </div>
+                        </div>
+
+                        <!-- Nossas Datas Especiais -->
+                        <div class="bg-navy-950/50 border border-sky-400/25 rounded-2xl p-4">
+                            <div class="flex items-center justify-between mb-2">
+                                <h3 class="text-sm font-bold text-sky-200 flex items-center gap-2">
+                                    <i class="fa-solid fa-calendar-heart text-sky-400"></i> Nossas Datas Especiais
+                                </h3>
+                                <button onclick="addSpecialDate(); renderPage(2);" class="edit-only text-xs px-2.5 py-1 rounded-lg bg-sky-500/20 border border-sky-400/40 text-sky-200 hover:bg-sky-500/30 cursor-pointer">
+                                    <i class="fa-solid fa-plus mr-1"></i> Adicionar
+                                </button>
+                            </div>
+                            <div class="space-y-2 max-h-36 overflow-y-auto pr-1">
+                                ${appData.specialDates.map((item, idx) => `
+                                    <div class="flex items-center gap-2 bg-navy-900/70 border border-sky-400/20 rounded-xl px-3 py-2 text-xs">
+                                        <span class="font-bold text-sky-300 shrink-0">${escapeHtml(item.date)}</span>
+                                        <span class="text-sky-100/90 flex-1">${escapeHtml(item.desc)}</span>
+                                        <button onclick="removeSpecialDate(${idx}); renderPage(2);" class="edit-only text-rose-400 hover:text-rose-300 cursor-pointer" title="Remover">
+                                            <i class="fa-solid fa-trash"></i>
+                                        </button>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+
+                        <!-- Momentos Especiais -->
+                        <div>
+                            <label class="text-xs font-bold text-sky-200 mb-1.5 block flex items-center gap-2">
+                                <i class="fa-solid fa-stars text-sky-400"></i> Momentos especiais que já vivemos:
+                            </label>
+                            <textarea rows="3" oninput="appData.specialMoments = this.value; saveData();"
+                                class="editable-field w-full p-3 text-xs sm:text-sm text-sky-50 leading-relaxed">${escapeHtml(appData.specialMoments)}</textarea>
+                        </div>
+                    </div>
+                `;
+            } else if (page === 3) {
+                // PÁGINA 3: FOTO 2 + TEXTINHO 1
+                html = renderAlbumPage(1, 0, "Página 3 • Nosso Álbum", "Foto 2");
+            } else if (page === 4) {
+                // PÁGINA 4: FOTO 3 + TEXTINHO 2
+                html = renderAlbumPage(2, 1, "Página 4 • Memórias Azuis", "Foto 3");
+            } else if (page === 5) {
+                // PÁGINA 5: FOTO 4 + TEXTINHO 3
+                html = renderAlbumPage(3, 2, "Página 5 • Meu Carinho", "Foto 4");
+            } else if (page === 6) {
+                // PÁGINA 6: FOTO 5 + TEXTO EXTRA
+                html = `
+                    <div class="flex flex-col justify-between my-auto space-y-5 text-center">
+                        <div>
+                            <span class="px-3 py-1 rounded-full bg-sky-500/15 border border-sky-400/40 text-sky-300 text-[11px] uppercase tracking-widest">
+                                Página 6 • Momento Extra
+                            </span>
+                            <h2 class="font-script text-3xl text-white neon-text mt-2">Mais Um Pouquinho de Nós</h2>
+                        </div>
+
+                        ${getPhotoBlock(4, 'Foto 5')}
+
+                        <div class="text-left bg-navy-950/55 border border-sky-400/30 rounded-2xl p-4">
+                            <label class="text-xs font-semibold text-sky-300 block mb-1.5">
+                                <i class="fa-solid fa-feather-pointed mr-1"></i> Texto Adicional (Editável):
+                            </label>
+                            <textarea rows="3" oninput="appData.extraText = this.value; saveData();"
+                                class="editable-field w-full p-2.5 text-sm text-sky-50 leading-relaxed">${escapeHtml(appData.extraText)}</textarea>
+                        </div>
+                    </div>
+                `;
+            } else if (page === 7) {
+                // PÁGINA 7: CONTRACAPA / FINAL
+                html = `
+                    <div class="flex flex-col items-center justify-center text-center my-auto space-y-6 py-6">
+                        <div class="w-16 h-16 rounded-full bg-sky-500/20 border border-sky-400/60 flex items-center justify-center text-sky-300 neon-border">
+                            <i class="fa-solid fa-heart text-3xl neon-text"></i>
+                        </div>
+
+                        <div>
+                            <span class="px-3 py-1 rounded-full bg-sky-500/15 border border-sky-400/40 text-sky-300 text-[11px] uppercase tracking-widest">
+                                Página 7 • Contracapa
+                            </span>
+                            <h2 class="font-script text-4xl sm:text-5xl text-white neon-text mt-3">Para Sempre Nós</h2>
+                        </div>
+
+                        <textarea rows="4" oninput="appData.finalMessage = this.value; saveData();"
+                            class="editable-field w-full max-w-lg p-4 text-center text-sm sm:text-base text-sky-50 leading-relaxed">${escapeHtml(appData.finalMessage)}</textarea>
+
+                        <div class="flex flex-wrap justify-center gap-4 text-xs sm:text-sm text-sky-200 bg-navy-950/60 border border-sky-400/30 rounded-2xl px-6 py-3">
+                            <span>De: <strong class="text-white">${escapeHtml(appData.from)}</strong></span>
+                            <span class="text-sky-500">•</span>
+                            <span>Para: <strong class="text-white">${escapeHtml(appData.to)}</strong></span>
+                        </div>
+
+                        <button onclick="goToPage(1)" class="neon-btn px-7 py-3 rounded-full text-navy-950 font-bold text-sm flex items-center gap-2 cursor-pointer">
+                            <i class="fa-solid fa-rotate-left"></i>
+                            Voltar para a Capa
+                        </button>
+                    </div>
+                `;
+            }
+
+            container.innerHTML = html;
+            if (page === 2) updateCounter();
+            updateNavUI();
+        }
+
+        function renderAlbumPage(photoIdx, textIdx, badge, photoLabel) {
+            const t = appData.texts[textIdx];
+            return `
+                <div class="flex flex-col justify-between my-auto space-y-5 text-center">
+                    <div>
+                        <span class="px-3 py-1 rounded-full bg-sky-500/15 border border-sky-400/40 text-sky-300 text-[11px] uppercase tracking-widest">
+                            ${badge}
+                        </span>
+                    </div>
+
+                    ${getPhotoBlock(photoIdx, photoLabel)}
+
+                    <div class="bg-navy-950/60 border border-sky-400/30 rounded-2xl p-4 text-left space-y-2 max-w-lg mx-auto w-full">
+                        <input type="text" value="${escapeHtml(t.title)}"
+                            oninput="appData.texts[${textIdx}].title = this.value; saveData();"
+                            class="editable-field w-full font-script text-2xl text-sky-200 neon-text px-2 py-0.5">
+                        <textarea rows="3"
+                            oninput="appData.texts[${textIdx}].content = this.value; saveData();"
+                            class="editable-field w-full p-2 text-xs sm:text-sm text-sky-50 leading-relaxed">${escapeHtml(t.content)}</textarea>
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- Navegação com Efeito Page-Flip ---
+        function changePage(delta) {
+            const target = currentPage + delta;
+            if (target < 1 || target > totalPages) return;
+            goToPage(target, delta > 0 ? 'next' : 'prev');
+        }
+
+        function goToPage(target, dir = null) {
+            if (target === currentPage) return;
+            const direction = dir || (target > currentPage ? 'next' : 'prev');
+            const card = document.getElementById('book-page');
+
+            card.classList.remove('page-enter');
+            card.classList.add(direction === 'next' ? 'page-exit-next' : 'page-exit-prev');
+
+            setTimeout(() => {
+                currentPage = target;
+                renderPage(currentPage);
+                card.classList.remove('page-exit-next', 'page-exit-prev');
+                card.classList.add('page-enter');
+            }, 280);
+        }
+
+        function updateNavUI() {
+            document.getElementById('page-indicator').textContent = currentPage;
+            document.getElementById('prev-btn').disabled = currentPage === 1;
+            document.getElementById('next-btn').disabled = currentPage === totalPages;
+
+            const dotsContainer = document.getElementById('page-dots');
+            dotsContainer.innerHTML = Array.from({ length: totalPages }, (_, i) => {
+                const active = (i + 1) === currentPage;
+                return `<button onclick="goToPage(${i + 1})" class="w-2.5 h-2.5 rounded-full transition cursor-pointer ${active ? 'bg-sky-300 shadow-[0_0_8px_#00d2ff] scale-125' : 'bg-sky-800 hover:bg-sky-600'}"></button>`;
+            }).join('');
+        }
+
+        // --- Contador em Tempo Real ---
+        function updateCounter() {
+            const el = document.getElementById('time-counter');
+            if (!el) return;
+            const start = new Date(appData.startDate);
+            const now = new Date();
+            if (isNaN(start.getTime())) return;
+
+            let diff = Math.max(0, Math.floor((now - start) / 1000));
+            const years = Math.floor(diff / (365.25 * 24 * 3600));
+            diff -= Math.floor(years * 365.25 * 24 * 3600);
+            const months = Math.floor(diff / (30.44 * 24 * 3600));
+            diff -= Math.floor(months * 30.44 * 24 * 3600);
+            const days = Math.floor(diff / (24 * 3600));
+            diff -= days * 24 * 3600;
+            const hours = Math.floor(diff / 3600);
+            diff -= hours * 3600;
+            const minutes = Math.floor(diff / 60);
+            const seconds = diff % 60;
+
+            const boxes = [
+                { v: years, l: 'Anos' },
+                { v: months, l: 'Meses' },
+                { v: days, l: 'Dias' },
+                { v: hours, l: 'Horas' },
+                { v: minutes, l: 'Min' },
+                { v: seconds, l: 'Seg' },
+            ];
+            el.innerHTML = boxes.map(b => `
+                <div class="bg-navy-900/90 border border-sky-400/30 rounded-xl py-2 px-1">
+                    <div class="text-lg sm:text-xl font-bold text-white neon-text">${String(b.v).padStart(2, '0')}</div>
+                    <div class="text-[10px] text-sky-300 uppercase">${b.l}</div>
+                </div>
+            `).join('');
+        }
+
+        // --- Player de Música ---
+        const audio = document.getElementById('bg-audio');
+
+        function handleAudioUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const url = URL.createObjectURL(file);
+            audio.src = url;
+            audioTrackName = file.name.replace(/\.[^/.]+$/, "");
+            document.getElementById('audio-track-name').textContent = audioTrackName;
+            document.getElementById('cfg-audio-name').textContent = "Música carregada: " + file.name;
+            audio.play().then(() => {
+                updatePlayButton(true);
+            }).catch(() => {});
+            showToast("Música carregada com sucesso! 🎵");
+        }
+
+        function toggleAudio() {
+            if (!audio.src) {
+                openSettingsModal('musica');
+                showToast("Escolha um arquivo de música primeiro!");
+                return;
+            }
+            if (audio.paused) {
+                audio.play();
+                updatePlayButton(true);
+            } else {
+                audio.pause();
+                updatePlayButton(false);
+            }
+        }
+
+        function updatePlayButton(playing) {
+            document.getElementById('play-pause-icon').className = playing ? "fa-solid fa-pause" : "fa-solid fa-play ml-0.5";
+            document.getElementById('audio-status-label').textContent = playing ? "Tocando agora..." : "Pausada";
+        }
+
+        function changeVolume(val) {
+            audio.volume = val;
+        }
+
+        function seekAudio(val) {
+            if (audio.duration) {
+                audio.currentTime = (val / 100) * audio.duration;
+            }
+        }
+
+        function formatTime(sec) {
+            if (!sec || isNaN(sec)) return "0:00";
+            const m = Math.floor(sec / 60);
+            const s = Math.floor(sec % 60);
+            return `${m}:${String(s).padStart(2, '0')}`;
+        }
+
+        audio.addEventListener('timeupdate', () => {
+            if (audio.duration) {
+                document.getElementById('audio-progress').value = (audio.currentTime / audio.duration) * 100;
+                document.getElementById('audio-current-time').textContent = formatTime(audio.currentTime);
+                document.getElementById('audio-duration').textContent = formatTime(audio.duration);
+            }
+        });
+
+        // --- Modal de Configurações ---
+        function openSettingsModal(tab = 'geral') {
+            document.getElementById('cfg-title').value = appData.title;
+            document.getElementById('cfg-from').value = appData.from;
+            document.getElementById('cfg-to').value = appData.to;
+            document.getElementById('cfg-start-date').value = appData.startDate;
+            renderConfigPhotos();
+            renderConfigDates();
+            switchTab(tab);
+            const modal = document.getElementById('settings-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeSettingsModal() {
+            const modal = document.getElementById('settings-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById('tab-' + tabName).classList.remove('hidden');
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                const active = btn.dataset.tab === tabName;
+                btn.className = active
+                    ? "tab-btn px-4 py-2 text-xs sm:text-sm font-semibold rounded-t-lg text-sky-200 border-b-2 border-sky-400 bg-sky-900/40 cursor-pointer whitespace-nowrap"
+                    : "tab-btn px-4 py-2 text-xs sm:text-sm font-medium rounded-t-lg text-sky-400/70 hover:text-sky-200 cursor-pointer whitespace-nowrap";
+            });
+        }
+
+        function renderConfigPhotos() {
+            const grid = document.getElementById('cfg-photos-grid');
+            grid.innerHTML = appData.photos.map((src, i) => `
+                <div class="relative rounded-xl overflow-hidden border border-sky-400/40 bg-navy-950 aspect-[4/3] group cursor-pointer" onclick="triggerPhotoUpload(${i})">
+                    <img src="${src}" class="w-full h-full object-cover">
+                    <div class="absolute inset-x-0 bottom-0 bg-navy-950/80 text-center py-1 text-[11px] font-semibold text-sky-200">
+                        ${i === 0 ? 'Foto 1 (Capa)' : 'Foto ' + (i + 1)} • Trocar
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderConfigDates() {
+            const list = document.getElementById('cfg-dates-list');
+            list.innerHTML = appData.specialDates.map((d, i) => `
+                <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 bg-navy-950/60 p-2 rounded-xl border border-sky-400/25">
+                    <input type="text" value="${escapeHtml(d.date)}" oninput="appData.specialDates[${i}].date = this.value; saveData();"
+                        placeholder="DD/MM/AAAA" class="w-28 p-1.5 rounded-lg bg-navy-900 border border-sky-400/30 text-sky-200 text-xs">
+                    <input type="text" value="${escapeHtml(d.desc)}" oninput="appData.specialDates[${i}].desc = this.value; saveData();"
+                        placeholder="Descrição do momento..." class="flex-1 p-1.5 rounded-lg bg-navy-900 border border-sky-400/30 text-white text-xs">
+                    <button onclick="removeSpecialDate(${i})" class="p-1.5 text-rose-400 hover:text-rose-300 cursor-pointer"><i class="fa-solid fa-trash"></i></button>
+                </div>
+            `).join('');
+        }
+
+        function addSpecialDate() {
+            appData.specialDates.push({ date: "01/01/2026", desc: "Nova data especial 💙" });
+            saveData();
+            renderConfigDates();
+        }
+
+        function removeSpecialDate(idx) {
+            appData.specialDates.splice(idx, 1);
+            saveData();
+            renderConfigDates();
+        }
+
+        function saveSettingsFromModal() {
+            appData.title = document.getElementById('cfg-title').value;
+            appData.from = document.getElementById('cfg-from').value;
+            appData.to = document.getElementById('cfg-to').value;
+            appData.startDate = document.getElementById('cfg-start-date').value;
+            saveData();
+            renderPage(currentPage);
+            closeSettingsModal();
+            showToast("Alterações salvas com carinho! ✨");
+        }
+
+        function escapeHtml(str) {
+            return String(str || '').replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+
+        // --- Partículas / Estrelas Azuis Animadas ---
+        function initParticles() {
+            const canvas = document.getElementById('particles-canvas');
+            const ctx = canvas.getContext('2d');
+            let width, height, particles;
+
+            function resize() {
+                width = canvas.width = window.innerWidth;
+                height = canvas.height = window.innerHeight;
+            }
+            window.addEventListener('resize', resize);
+            resize();
+
+            particles = Array.from({ length: 55 }, () => ({
+                x: Math.random() * width,
+                y: Math.random() * height,
+                r: Math.random() * 2.2 + 0.6,
+                vx: (Math.random() - 0.5) * 0.35,
+                vy: -Math.random() * 0.45 - 0.1,
+                alpha: Math.random() * 0.7 + 0.2
+            }));
+
+            function draw() {
+                ctx.clearRect(0, 0, width, height);
+                for (const p of particles) {
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+                    ctx.fillStyle = `rgba(56, 189, 248, ${p.alpha})`;
+                    ctx.shadowBlur = 10;
+                    ctx.shadowColor = '#00d2ff';
+                    ctx.fill();
+
+                    p.x += p.vx;
+                    p.y += p.vy;
+                    if (p.y < -10) { p.y = height + 10; p.x = Math.random() * width; }
+                    if (p.x < -10) p.x = width + 10;
+                    if (p.x > width + 10) p.x = -10;
+                }
+                requestAnimationFrame(draw);
+            }
+            draw();
+        }
+
+        // --- Inicialização ---
+        window.onload = function () {
+            initParticles();
+            updateOpeningNames();
+            renderPage(currentPage);
+            counterInterval = setInterval(updateCounter, 1000);
+        };
+    </script>
+</body>
+</html>
